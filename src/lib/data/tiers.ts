@@ -1,4 +1,5 @@
-import type { TaskType } from "../types";
+import { models } from "./models";
+import type { ModelTier, TaskType } from "../types";
 
 export type TierLevel = 1 | 2 | 3;
 
@@ -9,24 +10,27 @@ export interface TierEntry {
 
 export type ModelTiers = Record<TaskType, Record<TierLevel, TierEntry>>;
 
-const placeholderEntry = (modelId: string): TierEntry => ({
-  modelIds: [modelId],
-  sourceUrl: "",
-});
+function tierEntry(tier: ModelTier): TierEntry {
+  const tierModels = models.filter((model) => model.tier === tier);
+  return {
+    modelIds: tierModels.map((model) => model.id),
+    sourceUrl: tierModels[0]?.sourceUrl ?? "",
+  };
+}
 
-const placeholderTaskTiers = (): Record<TierLevel, TierEntry> => ({
-  1: placeholderEntry("placeholder-openai-model"),
-  2: placeholderEntry("placeholder-openai-model"),
-  3: placeholderEntry("placeholder-anthropic-model"),
+const taskTiers = (): Record<TierLevel, TierEntry> => ({
+  1: tierEntry("flagship"),
+  2: tierEntry("mid"),
+  3: tierEntry("small"),
 });
 
 export const MODEL_TIERS: ModelTiers = {
-  chat: placeholderTaskTiers(),
-  classification_extraction: placeholderTaskTiers(),
-  summarisation: placeholderTaskTiers(),
-  code_generation: placeholderTaskTiers(),
-  rag_qa: placeholderTaskTiers(),
-  agentic: placeholderTaskTiers(),
+  chat: taskTiers(),
+  classification_extraction: taskTiers(),
+  summarisation: taskTiers(),
+  code_generation: taskTiers(),
+  rag_qa: taskTiers(),
+  agentic: taskTiers(),
 };
 
 export const ENGINE_ASSUMPTIONS = {
