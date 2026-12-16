@@ -13,6 +13,7 @@ export interface ModelOption {
 }
 
 export interface LineCalculation {
+  currentModelId: string;
   currentCost: number;
   finalCost: number;
   leverSavings: Record<LeverName, number>;
@@ -240,6 +241,7 @@ export function calculateLine(
       : `Switching to ${recommendedModel.displayName} lowers the base cost while meeting the selected quality requirement.`;
 
   return {
+    currentModelId: currentModel.id,
     currentCost,
     finalCost: cost,
     leverSavings: savings,

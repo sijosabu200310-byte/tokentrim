@@ -1,0 +1,196 @@
+"use client";
+
+import { useState } from "react";
+import { models } from "../lib/data/models";
+import { formatCurrency } from "../lib/formatCurrency";
+import type { LeverName, WorkloadCalculation } from "../lib/engine/calculate";
+
+const leverLabels: Record<LeverName, string> = {
+  downgrade: "Model selection",
+  routing: "Request routing",
+  caching: "Prompt caching",
+  batch: "Batch processing",
+  committed: "Committed capacity",
+};
+
+function modelName(modelId: string): string {
+  return models.find((model) => model.id === modelId)?.displayName ?? modelId;
+}
+
+export default function ReportView({ report }: { report: WorkloadCalculation }) {
+  const [notice, setNotice] = useState("");
+  const maxLeverSaving = Math.max(...Object.values(report.perLeverTotals), 0);
+
+  return (
+    <div className="space-y-12">
+      <section aria-labelledby="report-title">
+        <p className="font-mono text-xs font-bold uppercase tracking-widest text-emerald-900">Monthly estimate / USD</p>
+        <h1 id="report-title" className="mt-3 text-3xl font-semibold leading-tight text-stone-950 sm:text-4xl">Your workload, trimmed to size.</h1>
+        <div className="mt-8 grid gap-px overflow-hidden rounded-lg border border-stone-300 bg-stone-300 sm:grid-cols-3">
+          <div className="bg-white p-5 sm:p-6">
+            <p className="text-sm font-medium text-stone-600">Current spend</p>
+            <p className="mt-3 font-mono text-3xl font-semibold tabular-nums text-stone-950">{formatCurrency(report.currentMonthly)}</p>
+            <p className="mt-1 text-xs text-stone-500">per month</p>
+          </div>
+          <div className="bg-white p-5 sm:p-6">
+            <p className="text-sm font-medium text-stone-600">Optimised spend</p>
+            <p className="mt-3 font-mono text-3xl font-semibold tabular-nums text-emerald-900">{formatCurrency(report.optimisedMonthly)}</p>
+            <p className="mt-1 text-xs text-stone-500">per month, estimated</p>
+          </div>
+          <div className="bg-[#e6f4ce] p-5 sm:p-6">
+            <p className="text-sm font-semibold text-emerald-950">Annual savings</p>
+            <p className="mt-3 font-mono text-3xl font-semibold tabular-nums text-emerald-950">{formatCurrency(report.annualSavings)}</p>
+            <p className="mt-1 text-xs text-emerald-950/75">at this monthly run rate</p>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="lines-title">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-stone-300 pb-3">
+          <div>
+            <p className="font-mono text-xs font-bold uppercase tracking-widest text-stone-500">By workload</p>
+            <h2 id="lines-title" className="mt-1 text-xl font-semibold text-stone-950">Where the savings come from</h2>
+          </div>
+          <p className="text-sm text-stone-600">{report.lines.length} {report.lines.length === 1 ? "line" : "lines"} analysed</p>
+        </div>
+        <div className="divide-y divide-stone-300">
+          {report.lines.map((line, index) => {
+            const savings = Math.max(0, line.currentCost - line.finalCost);
+
+            return (
+              <article key={`${line.currentModelId}-${index}`} className="py-6 first:pt-2">
+                <div className="grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+                  <div>
+                    <p className="font-mono text-xs font-bold uppercase tracking-widest text-stone-500">Workload {String(index + 1).padStart(2, "0")}</p>
+                    <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+                      <div className="min-w-0">
+                        <p className="text-xs text-stone-500">Current model</p>
+                        <p className="mt-1 break-words text-sm font-semibold text-stone-900">{modelName(line.currentModelId)}</p>
+                        <p className="mt-1 font-mono text-sm tabular-nums text-stone-700">{formatCurrency(line.currentCost)}<span className="font-sans text-xs text-stone-500"> / mo</span></p>
+                      </div>
+                      <span aria-hidden="true" className="text-lg text-emerald-900">-&gt;</span>
+                      <div className="min-w-0">
+                        <p className="text-xs text-stone-500">Recommended model</p>
+                        <p className="mt-1 break-words text-sm font-semibold text-emerald-900">{modelName(line.recommendedModelId)}</p>
+                        <p className="mt-1 font-mono text-sm tabular-nums text-stone-700">{formatCurrency(line.finalCost)}<span className="font-sans text-xs text-stone-500"> / mo</span></p>
+                      </div>
+                    </div>
+                    <p className="mt-4 border-l-2 border-emerald-800 pl-3 text-sm leading-6 text-stone-700">{line.reason}</p>
+                    <p className="mt-3 text-sm font-semibold text-emerald-900">Estimated savings: {formatCurrency(savings)} / month</p>
+                  </div>
+
+                  <div>
+                    <h3 className="mb-2 text-sm font-semibold text-stone-900">Top 3 options</h3>
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[400px] border-collapse text-left text-xs sm:text-sm">
+                        <thead>
+                          <tr className="border-y border-stone-300 text-stone-600">
+                            <th scope="col" className="py-2 pr-3 font-semibold">Model</th>
+                            <th scope="col" className="py-2 pr-3 text-right font-semibold">Monthly</th>
+                            <th scope="col" className="py-2 pr-3 text-center font-semibold">Tier</th>
+                            <th scope="col" className="py-2 font-semibold">Trade-off</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-stone-200">
+                          {line.top3.map((option) => (
+                            <tr key={option.modelId}>
+                              <th scope="row" className="py-2.5 pr-3 font-medium text-stone-900">{modelName(option.modelId)}</th>
+                              <td className="whitespace-nowrap py-2.5 pr-3 text-right font-mono tabular-nums text-stone-800">{formatCurrency(option.monthlyCost)}</td>
+                              <td className="py-2.5 pr-3 text-center font-mono text-stone-700">{option.tierLevel}</td>
+                              <td className="max-w-40 py-2.5 text-stone-600">{option.tradeOffText}</td>
+                            </tr>
+                          ))}
+                          {line.top3.length === 0 && <tr><td colSpan={4} className="py-4 text-stone-600">No comparable options found.</td></tr>}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      <section aria-labelledby="levers-title">
+        <div className="mb-5 border-b border-stone-300 pb-3">
+          <p className="font-mono text-xs font-bold uppercase tracking-widest text-stone-500">Savings breakdown</p>
+          <h2 id="levers-title" className="mt-1 text-xl font-semibold text-stone-950">Contribution by lever</h2>
+        </div>
+        <div className="space-y-4" aria-hidden="true">
+          {(Object.keys(leverLabels) as LeverName[]).map((lever) => {
+            const amount = report.perLeverTotals[lever];
+            const width = maxLeverSaving > 0 ? (amount / maxLeverSaving) * 100 : 0;
+            return (
+              <div key={lever} className="grid grid-cols-[minmax(7.5rem,0.8fr)_minmax(5rem,2fr)_auto] items-center gap-3 sm:grid-cols-[12rem_minmax(8rem,1fr)_8rem]">
+                <span className="text-xs font-medium text-stone-700 sm:text-sm">{leverLabels[lever]}</span>
+                <div className="h-3 overflow-hidden rounded-sm bg-stone-200">
+                  <div className="h-full rounded-sm bg-emerald-800" style={{ width: `${width}%` }} />
+                </div>
+                <span className="text-right font-mono text-xs tabular-nums text-stone-800 sm:text-sm">{formatCurrency(amount)}</span>
+              </div>
+            );
+          })}
+        </div>
+        <table className="sr-only">
+          <caption>Estimated savings contribution by lever</caption>
+          <thead><tr><th scope="col">Lever</th><th scope="col">Monthly savings</th></tr></thead>
+          <tbody>{(Object.keys(leverLabels) as LeverName[]).map((lever) => <tr key={lever}><th scope="row">{leverLabels[lever]}</th><td>{formatCurrency(report.perLeverTotals[lever])}</td></tr>)}</tbody>
+        </table>
+      </section>
+
+      <section className="border-t border-stone-300 pt-6" aria-labelledby="method-title">
+        <p className="font-mono text-xs font-bold uppercase tracking-widest text-stone-500">Assumptions</p>
+        <h2 id="method-title" className="mt-1 text-xl font-semibold text-stone-950">How we calculated this</h2>
+        <p className="mt-3 max-w-3xl text-sm leading-6 text-stone-700">Savings are applied in this order: model selection, request routing, prompt caching, batch processing, then committed capacity. Each step uses the previous step&apos;s estimated cost and cannot increase it. Committed capacity assumes a flat 20% discount on list price; actual terms vary by provider and contract.</p>
+      </section>
+
+      {report.verdict === "high" && (
+        <section className="rounded-lg border border-emerald-950 bg-emerald-950 p-6 text-white sm:flex sm:items-center sm:justify-between sm:gap-8 sm:p-8" aria-labelledby="meterline-title">
+          <div>
+            <p className="font-mono text-xs font-bold uppercase tracking-widest text-[#c8ee8b]">Savings opportunity</p>
+            <h2 id="meterline-title" className="mt-2 text-2xl font-semibold">Capture more of this with committed capacity</h2>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-stone-200">Your estimated savings are substantial. Meterline can help assess commitment options for your stack.</p>
+          </div>
+          <div className="mt-5 shrink-0 sm:mt-0">
+            <button type="button" onClick={() => setNotice("Meterline contact is not configured yet.")} className="min-h-11 rounded-md bg-[#d2f19e] px-5 text-sm font-bold text-emerald-950 transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Talk to Meterline</button>
+            {notice && <p role="status" className="mt-2 text-xs text-stone-200">{notice}</p>}
+          </div>
+        </section>
+      )}
+
+      {report.verdict === "efficient" && (
+        <section className="grid gap-6 border-y border-stone-300 py-6 md:grid-cols-2 md:gap-10" aria-labelledby="efficient-title">
+          <div>
+            <p className="font-mono text-xs font-bold uppercase tracking-widest text-emerald-900">Already running lean</p>
+            <h2 id="efficient-title" className="mt-2 text-2xl font-semibold text-stone-950">This setup is already efficient.</h2>
+            <p className="mt-2 text-sm leading-6 text-stone-700">The estimate does not show meaningful savings at the current usage and pricing. We won&apos;t invent savings that aren&apos;t there.</p>
+          </div>
+          <div>
+            <h3 className="text-base font-semibold text-stone-950">Tell me when prices drop for my stack</h3>
+            <form className="mt-3 flex flex-col gap-2 sm:flex-row" onSubmit={(event) => { event.preventDefault(); setNotice("Price alerts are not connected yet."); }}>
+              <label className="sr-only" htmlFor="price-alert-email">Email address for price alerts</label>
+              <input id="price-alert-email" type="email" placeholder="you@company.com" className="min-h-11 min-w-0 flex-1 rounded-md border border-stone-400 bg-white px-3 text-sm text-stone-950 outline-none placeholder:text-stone-500 focus-visible:border-emerald-800 focus-visible:ring-2 focus-visible:ring-emerald-800/25" />
+              <button type="submit" className="min-h-11 rounded-md border border-stone-800 px-4 text-sm font-semibold text-stone-900 hover:bg-stone-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">Notify me</button>
+            </form>
+            {notice && <p role="status" className="mt-2 text-xs text-stone-600">{notice}</p>}
+          </div>
+        </section>
+      )}
+
+      <section className="grid gap-5 border-t border-stone-300 pt-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] sm:items-end" aria-labelledby="save-report-title">
+        <div>
+          <p className="font-mono text-xs font-bold uppercase tracking-widest text-stone-500">Keep a copy</p>
+          <h2 id="save-report-title" className="mt-1 text-xl font-semibold text-stone-950">Save this report</h2>
+          <p className="mt-2 text-sm leading-6 text-stone-600">Email delivery is not connected yet. Your workload stays saved in this browser.</p>
+        </div>
+        <form className="flex flex-col gap-2 sm:flex-row" onSubmit={(event) => { event.preventDefault(); setNotice("Email delivery is not connected yet."); }}>
+          <label className="sr-only" htmlFor="save-report-email">Email address to save the report</label>
+          <input id="save-report-email" type="email" placeholder="you@company.com" className="min-h-11 min-w-0 flex-1 rounded-md border border-stone-400 bg-white px-3 text-sm text-stone-950 outline-none placeholder:text-stone-500 focus-visible:border-emerald-800 focus-visible:ring-2 focus-visible:ring-emerald-800/25" />
+          <button type="submit" className="min-h-11 rounded-md bg-stone-900 px-4 text-sm font-semibold text-white hover:bg-stone-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">Email report</button>
+        </form>
+        {notice && report.verdict !== "high" && <p role="status" className="text-xs text-stone-600 sm:col-span-2">{notice}</p>}
+      </section>
+    </div>
+  );
+}

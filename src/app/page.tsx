@@ -1,11 +1,15 @@
+import WorkloadForm from "../components/WorkloadForm";
+
 export default function Home() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-3xl flex-col justify-center px-6 py-16">
-      <p className="text-sm font-semibold uppercase tracking-wide text-slate-500">LLM Cost Optimizer</p>
-      <h1 className="mt-3 text-4xl font-semibold tracking-tight text-slate-950">Understand your LLM spend.</h1>
-      <p className="mt-4 max-w-xl text-lg text-slate-600">
-        Describe your API workload to estimate costs and find practical savings. The optimizer is coming soon.
-      </p>
+    <main className="mx-auto w-full max-w-6xl px-5 pb-20 pt-10 sm:px-8 sm:pt-16">
+      <section className="mb-10 max-w-3xl sm:mb-14" aria-labelledby="home-title">
+        <p className="font-mono text-xs font-bold uppercase tracking-widest text-emerald-900">LLM spend, made legible</p>
+        <h1 id="home-title" className="mt-4 max-w-2xl text-4xl font-semibold leading-[1.08] text-stone-950 sm:text-5xl">See your LLM spend. Find room to trim.</h1>
+        <p className="mt-4 max-w-2xl text-base leading-7 text-stone-600">Estimate monthly API costs and spot practical savings across your workload.</p>
+      </section>
+
+      <WorkloadForm />
     </main>
   );
 }

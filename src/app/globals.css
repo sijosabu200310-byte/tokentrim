@@ -8,7 +8,20 @@
 
 body {
   margin: 0;
-  background: #f8fafc;
-  color: #0f172a;
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-manrope), sans-serif;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+::selection {
+  color: #052e25;
+  background: #d2f19e;
+}
+
+.font-mono {
+  font-family: var(--font-dm-mono), ui-monospace, monospace;
 }
