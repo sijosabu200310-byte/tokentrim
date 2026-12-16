@@ -14,4 +14,4 @@ Hard rules:
 
 Folder layout: src/app, src/lib/types.ts, src/lib/data/models.ts, src/lib/engine, src/lib/validation, tests.
 
-Current status: (update this line before switching tools)
+Current status: Root-level Next.js App Router scaffold complete; tests, typecheck, lint, build, and dependency audit pass.
