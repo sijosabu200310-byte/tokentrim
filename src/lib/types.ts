@@ -21,6 +21,7 @@ export interface ModelInfo {
   outputPricePerMTok: number;
   cachedInputPricePerMTok: number | null;
   batchDiscount: number | null;
+  stacksBatchWithCache?: boolean;
   sourceUrl: string;
   checkedDate: string;
 }
