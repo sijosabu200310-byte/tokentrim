@@ -7,8 +7,6 @@ import { mapIntakeFailure } from "../../../lib/intake/errors";
 
 export const runtime = "nodejs";
 
-const usageStore = createUsageStore(new InMemoryUsageStore());
-
 function envNumber(name: string, fallback: number) {
   const value = Number(process.env[name]);
   return Number.isFinite(value) && value >= 0 ? value : fallback;
@@ -19,6 +17,7 @@ function dayKey(now: number) {
 }
 
 export async function POST(request: Request) {
+  const usageStore = createUsageStore(new InMemoryUsageStore());
   let body: unknown;
   try {
     body = await request.json();

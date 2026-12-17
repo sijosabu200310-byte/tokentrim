@@ -5,8 +5,6 @@ import { parseLeadPayload } from "../../../lib/validation/leads";
 
 export const runtime = "nodejs";
 
-const usageStore = createUsageStore(new InMemoryUsageStore());
-
 async function sendReportEmail(email: string, reportId: string): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY?.trim();
   const from = process.env.RESEND_FROM?.trim();
@@ -33,6 +31,7 @@ async function sendReportEmail(email: string, reportId: string): Promise<boolean
 }
 
 export async function POST(request: Request) {
+  const usageStore = createUsageStore(new InMemoryUsageStore());
   const bodyResult = await readJsonBody(request, 8 * 1024);
   if (!bodyResult.ok) {
     return Response.json({ error: "Enter a valid email address and try again." }, { status: 400 });
