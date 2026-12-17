@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { models } from "../lib/data/models";
-import { calculateWorkload } from "../lib/engine/calculate";
 import { loadWorkload, saveWorkload } from "../lib/workloadStorage";
 import { workloadSchema } from "../lib/validation/workload";
 import type { Provider, QualityRequirement, TaskType, Workload, WorkloadLine } from "../lib/types";
@@ -84,6 +83,7 @@ export default function WorkloadForm() {
   const [intakeLoading, setIntakeLoading] = useState(false);
   const [intakeNotice, setIntakeNotice] = useState("");
   const [intakeError, setIntakeError] = useState("");
+  const [calculating, setCalculating] = useState(false);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
@@ -169,8 +169,9 @@ export default function WorkloadForm() {
     }
   }
 
-  function submit(event: React.FormEvent<HTMLFormElement>) {
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (calculating) return;
     const result = workloadSchema.safeParse(workload);
     if (!result.success) {
       const nextErrors: Record<string, string> = {};
@@ -189,14 +190,33 @@ export default function WorkloadForm() {
       setStorageNotice("Browser storage is unavailable. Allow local storage to calculate a report.");
       return;
     }
-    calculateWorkload(result.data);
     try {
       window.localStorage.setItem(REPORT_KEY, JSON.stringify(result.data));
     } catch {
       setStorageNotice("Browser storage is unavailable. Allow local storage to calculate a report.");
       return;
     }
-    router.push("/results");
+
+    setCalculating(true);
+    try {
+      const response = await fetch("/api/reports", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ workload: result.data }),
+      });
+      const payload = await response.json() as { id?: string };
+      if (!response.ok || !payload.id) throw new Error("Public report unavailable.");
+      router.push(`/r/${payload.id}`);
+    } catch {
+      try {
+        window.localStorage.setItem("tokentrim-report-fallback-notice", "Public sharing is unavailable right now. This report is calculated locally and stays in this browser.");
+      } catch {
+        setStorageNotice("Public sharing is unavailable. Your report will be calculated locally.");
+      }
+      router.push("/results");
+    } finally {
+      setCalculating(false);
+    }
   }
 
   function useExample() {
@@ -336,7 +356,7 @@ export default function WorkloadForm() {
         <button type="button" onClick={addLine} disabled={workload.length >= 8} className="min-h-11 rounded-md border border-stone-400 px-4 text-sm font-semibold text-stone-800 transition hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-45">+ Add workload line <span className="ml-1 font-normal text-stone-500">({workload.length}/8)</span></button>
         <div className="flex w-full flex-col-reverse gap-3 sm:w-auto sm:flex-row">
           <button type="button" onClick={reset} className="min-h-11 rounded-md px-4 text-sm font-semibold text-stone-600 underline decoration-stone-400 underline-offset-4 hover:text-stone-950">Reset</button>
-          <button type="submit" className="min-h-12 rounded-md bg-emerald-900 px-6 text-sm font-bold text-white transition hover:bg-emerald-800">Calculate savings <span aria-hidden="true">-&gt;</span></button>
+          <button type="submit" disabled={calculating} className="min-h-12 rounded-md bg-emerald-900 px-6 text-sm font-bold text-white transition hover:bg-emerald-800 disabled:cursor-wait disabled:opacity-60">{calculating ? "Saving report..." : "Calculate savings"} <span aria-hidden="true">-&gt;</span></button>
         </div>
       </div>
       {Object.keys(errors).length > 0 && <p role="alert" className="mt-4 rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm font-medium text-red-900">Some fields need attention. Check the highlighted values above.</p>}

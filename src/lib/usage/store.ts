@@ -1,11 +1,11 @@
 export interface UsageStore {
-  checkRateLimit(ip: string, limit: number, windowMs: number, nowMs?: number): { allowed: boolean; retryAfterSeconds: number };
-  getDailySpend(dayKey: string): number;
-  addDailySpend(dayKey: string, costUsd: number): void;
+  checkRateLimit(ip: string, limit: number, windowMs: number, nowMs?: number): { allowed: boolean; retryAfterSeconds: number } | Promise<{ allowed: boolean; retryAfterSeconds: number }>;
+  getDailySpend(dayKey: string): number | Promise<number>;
+  addDailySpend(dayKey: string, costUsd: number): void | Promise<void>;
 }
 
-// In-memory state is process-local. Serverless instances do not share memory;
-// a Supabase-backed store will replace this implementation later.
+// In-memory state is process-local and is only suitable for local development;
+// configured deployments use Supabase so serverless instances share counters.
 export class InMemoryUsageStore implements UsageStore {
   private readonly requests = new Map<string, number[]>();
   private readonly dailySpend = new Map<string, number>();

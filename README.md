@@ -1,2 +1,3 @@
 # tokentrim
 Free tool that shows engineers how much they can save on LLM API bills: describe your workload in plain English, get a cost breakdown with model downgrade, caching, batching, and routing savings. Built for the Meterline Round 1 assignment.
+Email uses Resend's test sender, which only delivers to the account owner, because a verified sending domain costs money and time. The report link is always shown on screen as a fallback, and a custom domain is the first step before launch.

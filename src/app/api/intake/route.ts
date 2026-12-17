@@ -1,12 +1,13 @@
 import { buildIntakePrompt } from "../../../lib/intake/prompt";
 import { models } from "../../../lib/data/models";
 import { parseIntakeResponse } from "../../../lib/validation/intake";
+import { createUsageStore } from "../../../lib/db/supabase";
 import { InMemoryUsageStore } from "../../../lib/usage/store";
 import { mapIntakeFailure } from "../../../lib/intake/errors";
 
 export const runtime = "nodejs";
 
-const usageStore = new InMemoryUsageStore();
+const usageStore = createUsageStore(new InMemoryUsageStore());
 
 function envNumber(name: string, fallback: number) {
   const value = Number(process.env[name]);
@@ -37,7 +38,12 @@ export async function POST(request: Request) {
 
   const ip = (request.headers.get("x-forwarded-for") ?? "unknown").split(",")[0].trim();
   const rateLimit = envNumber("INTAKE_RATE_LIMIT_PER_HOUR", 5);
-  const rate = usageStore.checkRateLimit(ip, rateLimit, 60 * 60 * 1000);
+  let rate: { allowed: boolean; retryAfterSeconds: number };
+  try {
+    rate = await usageStore.checkRateLimit(ip, rateLimit, 60 * 60 * 1000);
+  } catch {
+    return Response.json({ ok: false, reason: "usage_unavailable", message: "Intake is temporarily unavailable. Please use the manual form." }, { status: 503 });
+  }
   if (!rate.allowed) {
     return Response.json({ ok: false, reason: "rate_limit", message: `Too many intake requests. Try again in ${rate.retryAfterSeconds} seconds.` });
   }
@@ -59,7 +65,13 @@ export async function POST(request: Request) {
   const now = Date.now();
   const dailyBudget = envNumber("DAILY_LLM_BUDGET_USD", 2);
   const key = dayKey(now);
-  if (usageStore.getDailySpend(key) + estimateCost >= dailyBudget) {
+  let dailySpend: number;
+  try {
+    dailySpend = await usageStore.getDailySpend(key);
+  } catch {
+    return Response.json({ ok: false, reason: "usage_unavailable", message: "Intake is temporarily unavailable. Please use the manual form." }, { status: 503 });
+  }
+  if (dailySpend + estimateCost >= dailyBudget) {
     return Response.json({ ok: false, reason: "daily_cap", message: "The daily AI intake limit has been reached. Please use the manual form; it is fully available." });
   }
 
@@ -116,7 +128,11 @@ export async function POST(request: Request) {
     const actualInput = typeof usage?.promptTokenCount === "number" ? usage.promptTokenCount : estimatedInputTokens;
     const actualOutput = typeof usage?.candidatesTokenCount === "number" ? usage.candidatesTokenCount : estimatedOutputTokens;
     const callCost = (actualInput * inputPrice + actualOutput * outputPrice) / 1_000_000;
-    usageStore.addDailySpend(key, callCost);
+    try {
+      await usageStore.addDailySpend(key, callCost);
+    } catch {
+      console.error("Could not update shared intake usage counter");
+    }
 
     const textPart = payload.candidates?.[0]?.content?.parts?.find((part) => typeof part.text === "string")?.text;
     if (!textPart) {

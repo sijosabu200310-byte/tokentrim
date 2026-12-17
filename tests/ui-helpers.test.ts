@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatCurrency } from "../src/lib/formatCurrency";
+import { getReportSaveMessage } from "../src/lib/reportSaveMessage";
 import { loadWorkload, saveWorkload } from "../src/lib/workloadStorage";
 import type { StorageLike } from "../src/lib/workloadStorage";
 import type { Workload } from "../src/lib/types";
@@ -7,6 +8,11 @@ import type { Workload } from "../src/lib/types";
 describe("UI helpers", () => {
   it("formats USD with two decimal places", () => {
     expect(formatCurrency(1234.5)).toBe("$1,234.50");
+  });
+
+  it("reports whether the saved report link was emailed", () => {
+    expect(getReportSaveMessage(true)).toBe("Saved. We emailed you the report link.");
+    expect(getReportSaveMessage(false)).toBe("Saved. We could not send the email right now, so copy your report link below.");
   });
 
   it("round-trips validated workload state through injected storage", () => {

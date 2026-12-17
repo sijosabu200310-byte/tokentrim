@@ -10,6 +10,7 @@ import type { WorkloadCalculation } from "../../lib/engine/calculate";
 export default function ResultsPage() {
   const router = useRouter();
   const [report, setReport] = useState<WorkloadCalculation | null>(null);
+  const [fallbackNotice, setFallbackNotice] = useState("");
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
@@ -18,6 +19,8 @@ export default function ResultsPage() {
         router.replace("/");
         return;
       }
+      setFallbackNotice(window.localStorage.getItem("tokentrim-report-fallback-notice") ?? "");
+      window.localStorage.removeItem("tokentrim-report-fallback-notice");
       setReport(calculateWorkload(workload));
     });
     return () => window.cancelAnimationFrame(frame);
@@ -35,6 +38,7 @@ export default function ResultsPage() {
 
   return (
     <main className="mx-auto w-full max-w-6xl px-5 pb-20 pt-10 sm:px-8 sm:pt-14">
+      {fallbackNotice && <p role="status" className="mb-6 border-l-2 border-amber-700 bg-amber-50 px-4 py-3 text-sm text-amber-950">{fallbackNotice}</p>}
       <ReportView report={report} />
     </main>
   );

@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { models } from "../lib/data/models";
 import { formatCurrency } from "../lib/formatCurrency";
+import { getReportSaveMessage } from "../lib/reportSaveMessage";
 import type { LeverName, WorkloadCalculation } from "../lib/engine/calculate";
+import type { Workload } from "../lib/types";
 
 const leverLabels: Record<LeverName, string> = {
   downgrade: "Model selection",
@@ -17,9 +19,61 @@ function modelName(modelId: string): string {
   return models.find((model) => model.id === modelId)?.displayName ?? modelId;
 }
 
-export default function ReportView({ report }: { report: WorkloadCalculation }) {
+export default function ReportView({ report, reportId, workload }: { report: WorkloadCalculation; reportId?: string; workload?: Workload }) {
   const [notice, setNotice] = useState("");
+  const [submittingKind, setSubmittingKind] = useState<"report" | "price_alert" | "call" | "">("");
+  const [showCallForm, setShowCallForm] = useState(false);
+  const [shareUrl, setShareUrl] = useState("");
   const maxLeverSaving = Math.max(...Object.values(report.perLeverTotals), 0);
+
+  async function submitLead(event: React.FormEvent<HTMLFormElement>, kind: "report" | "price_alert" | "call") {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    setSubmittingKind(kind);
+    setNotice("");
+
+    try {
+      const response = await fetch("/api/leads", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          email: values.get("email"),
+          company: values.get("company") || undefined,
+          role: values.get("role") || undefined,
+          spend_band: values.get("spend_band") || undefined,
+          website: values.get("website") || "",
+          kind,
+          ...(reportId ? { report_id: reportId } : {}),
+        }),
+      });
+      const result = await response.json() as { ok?: boolean; emailSent?: boolean; error?: string };
+      if (!response.ok || !result.ok) {
+        setNotice(result.error || "We could not save your details. Please try again.");
+        return;
+      }
+
+      if (reportId) setShareUrl(new URL(`/r/${reportId}`, window.location.origin).toString());
+      setNotice(kind === "report" ? getReportSaveMessage(result.emailSent === true) : "Thanks, your details are saved.");
+      form.reset();
+    } catch {
+      setNotice("We could not connect. Please try again.");
+    } finally {
+      setSubmittingKind("");
+    }
+  }
+
+  async function copyShareLink() {
+    if (!shareUrl) return;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setNotice("Share link copied.");
+    } catch {
+      setNotice("Copy was unavailable. Select the share link to copy it.");
+    }
+  }
+
+  const honeypot = <input name="website" type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[10000px] h-px w-px" />;
 
   return (
     <div className="space-y-12">
@@ -75,6 +129,7 @@ export default function ReportView({ report }: { report: WorkloadCalculation }) 
                         <p className="mt-1 font-mono text-sm tabular-nums text-stone-700">{formatCurrency(line.finalCost)}<span className="font-sans text-xs text-stone-500"> / mo</span></p>
                       </div>
                     </div>
+                    {workload?.[index] && <p className="mt-3 font-mono text-xs tabular-nums text-stone-600">{workload[index].requestsPerMonth.toLocaleString()} requests/mo · {workload[index].avgInputTokens.toLocaleString()} input tokens · {workload[index].avgOutputTokens.toLocaleString()} output tokens</p>}
                     <p className="mt-4 border-l-2 border-emerald-800 pl-3 text-sm leading-6 text-stone-700">{line.reason}</p>
                     <p className="mt-3 text-sm font-semibold text-emerald-900">Estimated savings: {formatCurrency(savings)} / month</p>
                   </div>
@@ -153,9 +208,13 @@ export default function ReportView({ report }: { report: WorkloadCalculation }) 
             <p className="mt-2 max-w-xl text-sm leading-6 text-stone-200">Your estimated savings are substantial. Meterline can help assess commitment options for your stack.</p>
           </div>
           <div className="mt-5 shrink-0 sm:mt-0">
-            <button type="button" onClick={() => setNotice("Meterline contact is not configured yet.")} className="min-h-11 rounded-md bg-[#d2f19e] px-5 text-sm font-bold text-emerald-950 transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Talk to Meterline</button>
-            {notice && <p role="status" className="mt-2 text-xs text-stone-200">{notice}</p>}
+            <button type="button" onClick={() => setShowCallForm((visible) => !visible)} className="min-h-11 rounded-md bg-[#d2f19e] px-5 text-sm font-bold text-emerald-950 transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Talk to Meterline</button>
           </div>
+          {showCallForm && <form className="mt-5 grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end" onSubmit={(event) => submitLead(event, "call")}>
+            <div><label className="mb-1 block text-xs font-semibold text-white" htmlFor="call-email">Work email</label><input id="call-email" name="email" type="email" required maxLength={254} placeholder="you@company.com" className="min-h-11 w-full rounded-md border border-stone-500 bg-white px-3 text-sm text-stone-950" /></div>
+            {honeypot}
+            <button type="submit" disabled={submittingKind === "call"} className="min-h-11 rounded-md border border-[#d2f19e] px-4 text-sm font-semibold text-white disabled:opacity-50">{submittingKind === "call" ? "Sending..." : "Request a call"}</button>
+          </form>}
         </section>
       )}
 
@@ -168,12 +227,12 @@ export default function ReportView({ report }: { report: WorkloadCalculation }) 
           </div>
           <div>
             <h3 className="text-base font-semibold text-stone-950">Tell me when prices drop for my stack</h3>
-            <form className="mt-3 flex flex-col gap-2 sm:flex-row" onSubmit={(event) => { event.preventDefault(); setNotice("Price alerts are not connected yet."); }}>
+            <form className="mt-3 flex flex-col gap-2 sm:flex-row" onSubmit={(event) => submitLead(event, "price_alert")}>
               <label className="sr-only" htmlFor="price-alert-email">Email address for price alerts</label>
-              <input id="price-alert-email" type="email" placeholder="you@company.com" className="min-h-11 min-w-0 flex-1 rounded-md border border-stone-400 bg-white px-3 text-sm text-stone-950 outline-none placeholder:text-stone-500 focus-visible:border-emerald-800 focus-visible:ring-2 focus-visible:ring-emerald-800/25" />
-              <button type="submit" className="min-h-11 rounded-md border border-stone-800 px-4 text-sm font-semibold text-stone-900 hover:bg-stone-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">Notify me</button>
+              <input id="price-alert-email" name="email" type="email" required maxLength={254} placeholder="you@company.com" className="min-h-11 min-w-0 flex-1 rounded-md border border-stone-400 bg-white px-3 text-sm text-stone-950 outline-none placeholder:text-stone-500 focus-visible:border-emerald-800 focus-visible:ring-2 focus-visible:ring-emerald-800/25" />
+              {honeypot}
+              <button type="submit" disabled={submittingKind === "price_alert"} className="min-h-11 rounded-md border border-stone-800 px-4 text-sm font-semibold text-stone-900 hover:bg-stone-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:opacity-50">{submittingKind === "price_alert" ? "Saving..." : "Notify me"}</button>
             </form>
-            {notice && <p role="status" className="mt-2 text-xs text-stone-600">{notice}</p>}
           </div>
         </section>
       )}
@@ -182,15 +241,28 @@ export default function ReportView({ report }: { report: WorkloadCalculation }) 
         <div>
           <p className="font-mono text-xs font-bold uppercase tracking-widest text-stone-500">Keep a copy</p>
           <h2 id="save-report-title" className="mt-1 text-xl font-semibold text-stone-950">Save this report</h2>
-          <p className="mt-2 text-sm leading-6 text-stone-600">Email delivery is not connected yet. Your workload stays saved in this browser.</p>
+          <p className="mt-2 text-sm leading-6 text-stone-600">We will email a link to this report. Your email and company details are not shown on the public report.</p>
         </div>
-        <form className="flex flex-col gap-2 sm:flex-row" onSubmit={(event) => { event.preventDefault(); setNotice("Email delivery is not connected yet."); }}>
+        <form className="grid gap-3 sm:grid-cols-2" onSubmit={(event) => submitLead(event, "report")}>
           <label className="sr-only" htmlFor="save-report-email">Email address to save the report</label>
-          <input id="save-report-email" type="email" placeholder="you@company.com" className="min-h-11 min-w-0 flex-1 rounded-md border border-stone-400 bg-white px-3 text-sm text-stone-950 outline-none placeholder:text-stone-500 focus-visible:border-emerald-800 focus-visible:ring-2 focus-visible:ring-emerald-800/25" />
-          <button type="submit" className="min-h-11 rounded-md bg-stone-900 px-4 text-sm font-semibold text-white hover:bg-stone-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800">Email report</button>
+          <input id="save-report-email" name="email" type="email" required maxLength={254} placeholder="you@company.com" className="min-h-11 min-w-0 rounded-md border border-stone-400 bg-white px-3 text-sm text-stone-950 outline-none placeholder:text-stone-500 focus-visible:border-emerald-800 focus-visible:ring-2 focus-visible:ring-emerald-800/25 sm:col-span-2" />
+          <input name="company" maxLength={120} placeholder="Company (optional)" aria-label="Company, optional" className="min-h-11 min-w-0 rounded-md border border-stone-400 bg-white px-3 text-sm text-stone-950 placeholder:text-stone-500" />
+          <input name="role" maxLength={100} placeholder="Role (optional)" aria-label="Role, optional" className="min-h-11 min-w-0 rounded-md border border-stone-400 bg-white px-3 text-sm text-stone-950 placeholder:text-stone-500" />
+          <select name="spend_band" defaultValue="" aria-label="Monthly spend, optional" className="min-h-11 rounded-md border border-stone-400 bg-white px-3 text-sm text-stone-800">
+            <option value="">Monthly spend (optional)</option><option value="&lt;$1k">&lt;$1k</option><option value="$1k-$10k">$1k-$10k</option><option value="$10k-$50k">$10k-$50k</option><option value="$50k+">$50k+</option>
+          </select>
+          {honeypot}
+          <button type="submit" disabled={submittingKind === "report"} className="min-h-11 rounded-md bg-stone-900 px-4 text-sm font-semibold text-white hover:bg-stone-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:opacity-50">{submittingKind === "report" ? "Saving..." : "Email report"}</button>
         </form>
-        {notice && report.verdict !== "high" && <p role="status" className="text-xs text-stone-600 sm:col-span-2">{notice}</p>}
       </section>
+
+      {notice && <p role="status" className="text-sm text-stone-700" aria-live="polite">{notice}</p>}
+      {shareUrl && <div className="flex flex-wrap items-center gap-3 border-t border-stone-300 pt-4">
+        <label className="sr-only" htmlFor="share-report-url">Shareable report link</label>
+        <input id="share-report-url" readOnly value={shareUrl} className="min-h-10 min-w-0 flex-1 rounded-md border border-stone-300 bg-white px-3 text-sm text-stone-700" />
+        <button type="button" onClick={copyShareLink} className="min-h-10 rounded-md border border-stone-500 px-3 text-sm font-semibold text-stone-900">Copy</button>
+        <a href={`https://twitter.com/intent/tweet?text=${encodeURIComponent("My LLM cost savings estimate")}&url=${encodeURIComponent(shareUrl)}`} target="_blank" rel="noreferrer" className="min-h-10 inline-flex items-center text-sm font-semibold text-emerald-900 underline underline-offset-4">Share on X</a>
+      </div>}
     </div>
   );
 }
