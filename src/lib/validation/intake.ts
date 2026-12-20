@@ -33,6 +33,12 @@ const lineSchema = z.object({
 }).strict();
 
 const responseSchema = z.object({ lines: z.array(lineSchema).max(8) }).strict();
+const requestSchema = z.object({ text: z.string() }).strict();
+
+export function parseIntakeRequest(raw: unknown): { ok: true; text: string } | { ok: false } {
+  const parsed = requestSchema.safeParse(raw);
+  return parsed.success ? { ok: true, text: parsed.data.text.trim() } : { ok: false };
+}
 
 function mapUnknownModel(provider: Provider, modelId: string): string | null {
   const name = modelId.toLowerCase();
@@ -57,7 +63,8 @@ function mapUnknownModel(provider: Provider, modelId: string): string | null {
     if (/flash/.test(name)) return "deepseek-v4-1-flash";
   }
   if (provider === "groq") {
-    if (/120|kimi/.test(name)) return "kimi-k2-instruct";
+    if (/120/.test(name)) return "gpt-oss-120b";
+    if (/20/.test(name)) return "gpt-oss-20b";
   }
 
   return null;

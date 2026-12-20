@@ -62,6 +62,8 @@ export default function WorkloadForm() {
   const [storageNotice, setStorageNotice] = useState("");
   const [clearIntakeNotice, setClearIntakeNotice] = useState(0);
   const [calculating, setCalculating] = useState(false);
+  const [enteringLineId, setEnteringLineId] = useState<string | null>(null);
+  const [exitingLineId, setExitingLineId] = useState<string | null>(null);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
@@ -78,6 +80,14 @@ export default function WorkloadForm() {
     const timer = window.setTimeout(() => saveWorkload(window.localStorage, WORKLOAD_KEY, workload), 400);
     return () => window.clearTimeout(timer);
   }, [isHydrated, workload]);
+
+  useEffect(() => {
+    if (!enteringLineId) return;
+    const frame = window.requestAnimationFrame(() => {
+      setEnteringLineId((current) => current === enteringLineId ? null : current);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [enteringLineId]);
 
   const updateLine = useCallback((index: number, patch: Partial<WorkloadLine>, changedField?: string) => {
     setWorkload((current) => current.map((line, lineIndex) => {
@@ -96,8 +106,15 @@ export default function WorkloadForm() {
   }, []);
 
   const removeLine = useCallback((index: number) => {
-    setWorkload((current) => current.filter((_, lineIndex) => lineIndex !== index));
-  }, []);
+    if (exitingLineId) return;
+    const line = workload[index];
+    if (!line) return;
+    setExitingLineId(line.id);
+    window.setTimeout(() => {
+      setWorkload((current) => current.filter((item) => item.id !== line.id));
+      setExitingLineId((current) => current === line.id ? null : current);
+    }, 260);
+  }, [exitingLineId, workload]);
 
   const validateLine = useCallback(async (index: number) => {
     const line = workloadRef.current[index];
@@ -120,7 +137,11 @@ export default function WorkloadForm() {
   }, []);
 
   function addLine() {
-    if (workload.length < 8) setWorkload((current) => [...current, makeLine()]);
+    if (workload.length < 8) {
+      const line = makeLine();
+      setEnteringLineId(line.id);
+      setWorkload((current) => [...current, line]);
+    }
   }
 
   const applyIntakeLines = useCallback((lines: Array<Omit<WorkloadLine, "id">>) => {
@@ -201,27 +222,36 @@ export default function WorkloadForm() {
       </div>
 
       <div className="space-y-5">
-        {workload.map((line, index) => (
-          <WorkloadLineRow
-            key={line.id}
-            line={line}
-            index={index}
-            lineCount={workload.length}
-            onUpdate={updateLine}
-            onClearInferredField={clearInferredField}
-            onValidateLine={validateLine}
-            onRemove={removeLine}
-          />
-        ))}
+        {workload.map((line, index) => {
+          const isExiting = line.id === exitingLineId;
+          const transitionClass = isExiting ? "line-exiting" : line.id === enteringLineId ? "line-entering" : "";
+          return (
+            <div key={line.id} className={`line-shell ${transitionClass}`} aria-hidden={isExiting} inert={isExiting}>
+              <WorkloadLineRow
+                line={line}
+                index={index}
+                lineCount={workload.length}
+                onUpdate={updateLine}
+                onClearInferredField={clearInferredField}
+                onValidateLine={validateLine}
+                onRemove={removeLine}
+              />
+            </div>
+          );
+        })}
       </div>
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-stone-300 pt-5">
         <button type="button" onClick={addLine} disabled={workload.length >= 8} className="min-h-11 rounded-md border border-stone-400 px-4 text-sm font-semibold text-stone-800 transition hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-45">+ Add workload line <span className="ml-1 font-normal text-stone-500">({workload.length}/8)</span></button>
         <div className="flex w-full flex-col-reverse gap-3 sm:w-auto sm:flex-row">
           <button type="button" onClick={reset} className="min-h-11 rounded-md px-4 text-sm font-semibold text-stone-600 underline decoration-stone-400 underline-offset-4 hover:text-stone-950">Reset</button>
-          <button type="submit" disabled={calculating} className="min-h-12 rounded-md bg-emerald-900 px-6 text-sm font-bold text-white transition hover:bg-emerald-800 disabled:cursor-wait disabled:opacity-60">{calculating ? "Saving report..." : "Calculate savings"} <span aria-hidden="true">-&gt;</span></button>
+          <button type="submit" disabled={calculating} aria-busy={calculating} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-emerald-900 px-6 text-sm font-bold text-white transition hover:bg-emerald-800 disabled:cursor-wait disabled:opacity-60">
+            {calculating && <span className="button-spinner" aria-hidden="true" />}
+            {calculating ? "Saving report..." : "Calculate savings"} {!calculating && <span aria-hidden="true">-&gt;</span>}
+          </button>
         </div>
       </div>
+      <p className="sr-only" aria-live="polite">{calculating ? "Calculating savings..." : ""}</p>
       {Object.keys(errors).length > 0 && <p role="alert" className="mt-4 rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm font-medium text-red-900">Some fields need attention. Check the highlighted values above.</p>}
       {storageNotice && <p role="status" className="mt-4 text-sm text-amber-900">{storageNotice}</p>}
     </form>

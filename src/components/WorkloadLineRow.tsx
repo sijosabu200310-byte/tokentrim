@@ -54,7 +54,7 @@ function WorkloadLineRow({ line, index, lineCount, onUpdate, onClearInferredFiel
       <legend className="sr-only">Workload line {index + 1}</legend>
       <div className="mb-4 flex items-center justify-between gap-4">
         <h3 className="font-mono text-sm font-semibold text-stone-700">{String(index + 1).padStart(2, "0")} <span className="font-sans">/ workload</span></h3>
-        {lineCount > 1 && <button type="button" onClick={() => onRemove(index)} className="min-h-9 rounded px-2 text-sm font-medium text-stone-600 underline decoration-stone-400 underline-offset-4 hover:text-red-800">Remove</button>}
+        {lineCount > 1 && <button type="button" onClick={() => onRemove(index)} className="min-h-11 rounded px-2 text-sm font-medium text-stone-600 underline decoration-stone-400 underline-offset-4 hover:text-red-800">Remove</button>}
       </div>
 
       <div className="grid gap-x-4 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">

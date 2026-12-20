@@ -1,7 +1,7 @@
 import { ENGINE_ASSUMPTIONS, MODEL_TIERS } from "../data/tiers";
 import type { ModelTiers, TierLevel } from "../data/tiers";
 import type { ModelInfo, ModelTier, TaskType, Workload, WorkloadLine } from "../types";
-import { models as defaultModels } from "../data/models";
+import { getModelPricing, models as defaultModels } from "../data/models";
 
 export type LeverName = "downgrade" | "routing" | "caching" | "batch" | "committed";
 
@@ -52,9 +52,10 @@ function getTier(model: ModelInfo): ModelTier {
 }
 
 function baseMonthlyCost(line: WorkloadLine, model: ModelInfo): number {
+  const pricing = getModelPricing(model);
   return (
     (line.requestsPerMonth *
-      (line.avgInputTokens * model.inputPricePerMTok + line.avgOutputTokens * model.outputPricePerMTok)) /
+      (line.avgInputTokens * pricing.inputPricePerMTok + line.avgOutputTokens * pricing.outputPricePerMTok)) /
     1_000_000
   );
 }
@@ -82,22 +83,23 @@ function costForMix(line: WorkloadLine, mix: ModelShare[]): number {
 
 function costAfterCaching(line: WorkloadLine, mix: ModelShare[]): number {
   return mix.reduce((total, { model, requestShare }) => {
+    const pricing = getModelPricing(model);
     const cacheableRequestShare = model.stacksBatchWithCache
       ? 1
       : 1 - line.batchableShare;
     const cacheableInputShare =
-      model.cachedInputPricePerMTok === null ? 0 : line.repeatedPrefixShare * cacheableRequestShare;
+      pricing.cachedInputPricePerMTok === null ? 0 : line.repeatedPrefixShare * cacheableRequestShare;
     const cachedRate = Math.min(
-      model.inputPricePerMTok,
-      model.cachedInputPricePerMTok ?? model.inputPricePerMTok,
+      pricing.inputPricePerMTok,
+      pricing.cachedInputPricePerMTok ?? pricing.inputPricePerMTok,
     );
     const regularInputShare = 1 - cacheableInputShare;
     const inputRate =
-      regularInputShare * model.inputPricePerMTok +
+      regularInputShare * pricing.inputPricePerMTok +
       cacheableInputShare * cachedRate;
     const monthlyCost =
       (line.requestsPerMonth *
-        (line.avgInputTokens * inputRate + line.avgOutputTokens * model.outputPricePerMTok)) /
+        (line.avgInputTokens * inputRate + line.avgOutputTokens * pricing.outputPricePerMTok)) /
       1_000_000;
     return total + monthlyCost * requestShare;
   }, 0);
@@ -105,18 +107,19 @@ function costAfterCaching(line: WorkloadLine, mix: ModelShare[]): number {
 
 function costAfterBatch(line: WorkloadLine, mix: ModelShare[]): number {
   return mix.reduce((total, { model, requestShare }) => {
+    const pricing = getModelPricing(model);
     if (model.batchDiscount === null || line.batchableShare === 0) {
       return total + baseMonthlyCost(line, model) * requestShare;
     }
 
     const nonBatchShare = 1 - line.batchableShare;
-    const cacheShare = model.cachedInputPricePerMTok === null ? 0 : line.repeatedPrefixShare;
+    const cacheShare = pricing.cachedInputPricePerMTok === null ? 0 : line.repeatedPrefixShare;
     const nonBatchInputRate =
-      (1 - cacheShare) * model.inputPricePerMTok +
-      cacheShare * (model.cachedInputPricePerMTok ?? model.inputPricePerMTok);
+      (1 - cacheShare) * pricing.inputPricePerMTok +
+      cacheShare * (pricing.cachedInputPricePerMTok ?? pricing.inputPricePerMTok);
     const nonBatchCost =
       (line.requestsPerMonth *
-        (line.avgInputTokens * nonBatchInputRate + line.avgOutputTokens * model.outputPricePerMTok) *
+        (line.avgInputTokens * nonBatchInputRate + line.avgOutputTokens * pricing.outputPricePerMTok) *
         nonBatchShare) /
       1_000_000;
 
@@ -124,10 +127,10 @@ function costAfterBatch(line: WorkloadLine, mix: ModelShare[]): number {
     const batchInputRate =
       model.stacksBatchWithCache
         ? nonBatchInputRate
-        : model.inputPricePerMTok;
+        : pricing.inputPricePerMTok;
     const batchCost =
       (line.requestsPerMonth *
-        (line.avgInputTokens * batchInputRate + line.avgOutputTokens * model.outputPricePerMTok) *
+        (line.avgInputTokens * batchInputRate + line.avgOutputTokens * pricing.outputPricePerMTok) *
         line.batchableShare *
         (1 - Math.min(1, Math.max(0, model.batchDiscount ?? 0)))) /
       1_000_000;

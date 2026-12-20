@@ -19,7 +19,7 @@ export const MODEL_TIERS: ModelTiers = {
       sourceUrl,
     },
     3: {
-      modelIds: ["gemini-3.1-pro-preview", "mistral-large-4", "gemini-3.5-flash-lite", "mistral-small-4", "gpt-oss-120b", "kimi-k2-instruct", "gpt-oss-20b", "ministral-3-8b"],
+      modelIds: ["gemini-3.1-pro-preview", "mistral-large-4", "gemini-3.5-flash-lite", "mistral-small-4", "gpt-oss-120b", "gpt-oss-20b", "ministral-3-8b"],
       sourceUrl,
     },
   },
@@ -29,7 +29,7 @@ export const MODEL_TIERS: ModelTiers = {
       sourceUrl,
     },
     2: {
-      modelIds: ["gemini-3.1-pro-preview", "mistral-large-4", "gemini-3.5-flash-lite", "mistral-small-4", "gpt-oss-120b", "kimi-k2-instruct"],
+      modelIds: ["gemini-3.1-pro-preview", "mistral-large-4", "gemini-3.5-flash-lite", "mistral-small-4", "gpt-oss-120b"],
       sourceUrl,
     },
     3: { modelIds: ["gpt-oss-20b", "ministral-3-8b"], sourceUrl },
@@ -41,7 +41,7 @@ export const MODEL_TIERS: ModelTiers = {
       sourceUrl,
     },
     3: {
-      modelIds: ["gemini-3.1-pro-preview", "mistral-large-4", "gemini-3.5-flash-lite", "mistral-small-4", "gpt-oss-120b", "kimi-k2-instruct", "gpt-oss-20b", "ministral-3-8b"],
+      modelIds: ["gemini-3.1-pro-preview", "mistral-large-4", "gemini-3.5-flash-lite", "mistral-small-4", "gpt-oss-120b", "gpt-oss-20b", "ministral-3-8b"],
       sourceUrl,
     },
   },
@@ -52,7 +52,7 @@ export const MODEL_TIERS: ModelTiers = {
       sourceUrl,
     },
     3: {
-      modelIds: ["gemini-3.1-pro-preview", "mistral-large-4", "gpt-oss-120b", "kimi-k2-instruct", "mistral-small-4"],
+      modelIds: ["gemini-3.1-pro-preview", "mistral-large-4", "gpt-oss-120b", "mistral-small-4"],
       sourceUrl,
     },
   },
@@ -63,7 +63,7 @@ export const MODEL_TIERS: ModelTiers = {
       sourceUrl,
     },
     3: {
-      modelIds: ["gemini-3.1-pro-preview", "mistral-large-4", "gemini-3.5-flash-lite", "mistral-small-4", "gpt-oss-120b", "kimi-k2-instruct", "gpt-oss-20b", "ministral-3-8b"],
+      modelIds: ["gemini-3.1-pro-preview", "mistral-large-4", "gemini-3.5-flash-lite", "mistral-small-4", "gpt-oss-120b", "gpt-oss-20b", "ministral-3-8b"],
       sourceUrl,
     },
   },

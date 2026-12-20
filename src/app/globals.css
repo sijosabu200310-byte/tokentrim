@@ -4,17 +4,142 @@
 
 :root {
   color-scheme: light;
+  --surface: #fffefa;
+  --ink: #1c211d;
+  --accent: #176044;
+  --space-section: 3rem;
 }
 
 body {
   margin: 0;
   font-family: var(--font-manrope), sans-serif;
+  color: var(--ink);
+  background-color: #faf9f5;
+  background-image:
+    radial-gradient(ellipse at 9% 5%, rgb(205 233 191 / 42%), transparent 34rem),
+    radial-gradient(ellipse at 91% 22%, rgb(244 228 198 / 40%), transparent 38rem),
+    radial-gradient(ellipse at 45% 88%, rgb(223 237 217 / 28%), transparent 42rem);
+  background-attachment: fixed;
 }
 
 button,
 input,
 select {
   font: inherit;
+}
+
+button {
+  transition: transform 160ms ease, box-shadow 160ms ease, background-color 160ms ease, border-color 160ms ease;
+}
+
+button:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+
+button:not(:disabled):active {
+  transform: translateY(0) scale(0.98);
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible {
+  outline: 3px solid #176044;
+  outline-offset: 3px;
+}
+
+.glass-surface {
+  border: 1px solid rgb(255 255 255 / 78%);
+  background: rgb(255 255 255 / 82%);
+  box-shadow: 0 14px 36px rgb(52 64 48 / 9%), inset 0 1px rgb(255 255 255 / 80%);
+  backdrop-filter: blur(12px);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .glass-surface {
+    background: #fffefa;
+  }
+}
+
+.animate-enter {
+  animation: fade-rise 380ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.line-shell {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition: grid-template-rows 260ms ease, opacity 260ms ease;
+}
+
+.line-shell > fieldset {
+  min-height: 0;
+}
+
+.line-entering,
+.line-exiting {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background: #e5e9e1;
+}
+
+.skeleton-shimmer::after {
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 75%), transparent);
+  animation: shimmer 1.2s ease-in-out infinite;
+  content: "";
+}
+
+.button-spinner {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  flex: 0 0 auto;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 700ms linear infinite;
+}
+
+.lever-bar {
+  transform: scaleX(0);
+  transform-origin: left center;
+  animation: grow-bar 720ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes fade-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes shimmer {
+  to { transform: translateX(100%); }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes grow-bar {
+  to { transform: scaleX(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
 }
 
 ::selection {

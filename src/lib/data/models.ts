@@ -1,6 +1,26 @@
 // Every price must trace to an official pricing page. See PRICING_SOURCES.md.
 import type { ModelInfo } from "../types";
 
+export type ModelPricing = Pick<ModelInfo, "inputPricePerMTok" | "outputPricePerMTok" | "cachedInputPricePerMTok">;
+
+export function getModelPricing(model: ModelInfo, at: Date = new Date()): ModelPricing {
+  const activeSchedule = model.pricingSchedule
+    ?.filter((price) => at.getTime() >= Date.parse(price.effectiveAt))
+    .at(-1);
+
+  return activeSchedule
+    ? {
+        inputPricePerMTok: activeSchedule.inputPricePerMTok,
+        outputPricePerMTok: activeSchedule.outputPricePerMTok,
+        cachedInputPricePerMTok: activeSchedule.cachedInputPricePerMTok,
+      }
+    : {
+        inputPricePerMTok: model.inputPricePerMTok,
+        outputPricePerMTok: model.outputPricePerMTok,
+        cachedInputPricePerMTok: model.cachedInputPricePerMTok,
+      };
+}
+
 export const models: ModelInfo[] = [
   {
     id: "claude-opus-5-5",
@@ -13,7 +33,7 @@ export const models: ModelInfo[] = [
     batchDiscount: 0.5,
     stacksBatchWithCache: true,
     sourceUrl: "https://platform.claude.com/docs/en/about-claude/pricing",
-    checkedDate: "2026-12-16",
+    checkedDate: "2026-12-18",
   },
   {
     id: "claude-sonnet-5-5",
@@ -26,7 +46,7 @@ export const models: ModelInfo[] = [
     batchDiscount: 0.5,
     stacksBatchWithCache: true,
     sourceUrl: "https://platform.claude.com/docs/en/about-claude/pricing",
-    checkedDate: "2026-12-16",
+    checkedDate: "2026-12-18",
   },
   {
     id: "claude-haiku-5-5",
@@ -39,7 +59,7 @@ export const models: ModelInfo[] = [
     batchDiscount: 0.5,
     stacksBatchWithCache: true,
     sourceUrl: "https://platform.claude.com/docs/en/about-claude/pricing",
-    checkedDate: "2026-12-16",
+    checkedDate: "2026-12-18",
   },
   {
     id: "gpt-6-astra",
@@ -52,7 +72,7 @@ export const models: ModelInfo[] = [
     batchDiscount: 0.5,
     stacksBatchWithCache: false,
     sourceUrl: "https://developers.openai.com/api/docs/pricing",
-    checkedDate: "2026-12-16",
+    checkedDate: "2026-12-18",
   },
   {
     id: "gpt-6.1-sol",
@@ -65,7 +85,7 @@ export const models: ModelInfo[] = [
     batchDiscount: 0.5,
     stacksBatchWithCache: false,
     sourceUrl: "https://developers.openai.com/api/docs/pricing",
-    checkedDate: "2026-12-16",
+    checkedDate: "2026-12-18",
   },
   {
     id: "gpt-6-luna",
@@ -78,7 +98,7 @@ export const models: ModelInfo[] = [
     batchDiscount: 0.5,
     stacksBatchWithCache: false,
     sourceUrl: "https://developers.openai.com/api/docs/pricing",
-    checkedDate: "2026-12-16",
+    checkedDate: "2026-12-18",
   },
   {
     id: "gemini-3.1-pro-preview",
@@ -90,21 +110,27 @@ export const models: ModelInfo[] = [
     cachedInputPricePerMTok: 0.2,
     batchDiscount: 0.5,
     stacksBatchWithCache: false,
-    sourceUrl: "https://ai.google.dev/gemini-api/docs/pricing",
-    checkedDate: "2026-12-16",
+    sourceUrl: "https://aistudio.google.com/docs/pricing#gemini-3.1-pro-preview",
+    checkedDate: "2026-12-18",
   },
   {
     id: "gemini-3.8-flash",
     provider: "google",
     displayName: "Gemini 3.8 Flash",
     tier: "mid",
-    inputPricePerMTok: 1.5,
-    outputPricePerMTok: 7.5,
-    cachedInputPricePerMTok: 0.15,
+    inputPricePerMTok: 0.75,
+    outputPricePerMTok: 3.75,
+    cachedInputPricePerMTok: 0.075,
     batchDiscount: 0.5,
     stacksBatchWithCache: false,
-    sourceUrl: "https://ai.google.dev/gemini-api/docs/pricing",
-    checkedDate: "2026-12-16",
+    sourceUrl: "https://aistudio.google.com/docs/pricing#gemini-3.8-flash",
+    checkedDate: "2026-12-18",
+    pricingSchedule: [{
+      effectiveAt: "2027-01-01T00:00:00Z",
+      inputPricePerMTok: 1.5,
+      outputPricePerMTok: 7.5,
+      cachedInputPricePerMTok: 0.15,
+    }],
   },
   {
     id: "gemini-3.5-flash-lite",
@@ -116,8 +142,8 @@ export const models: ModelInfo[] = [
     cachedInputPricePerMTok: 0.03,
     batchDiscount: 0.5,
     stacksBatchWithCache: false,
-    sourceUrl: "https://ai.google.dev/gemini-api/docs/pricing",
-    checkedDate: "2026-12-16",
+    sourceUrl: "https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite",
+    checkedDate: "2026-12-18",
   },
   {
     id: "mistral-large-4",
@@ -127,10 +153,10 @@ export const models: ModelInfo[] = [
     inputPricePerMTok: 0.7,
     outputPricePerMTok: 2.1,
     cachedInputPricePerMTok: 0.07,
-    batchDiscount: 0.5,
+    batchDiscount: null,
     stacksBatchWithCache: false,
-    sourceUrl: "https://docs.mistral.ai/models/pricing",
-    checkedDate: "2026-12-16",
+    sourceUrl: "https://docs.mistral.ai/models/mistral-large-4-0",
+    checkedDate: "2026-12-18",
   },
   {
     id: "mistral-small-4",
@@ -139,11 +165,11 @@ export const models: ModelInfo[] = [
     tier: "mid",
     inputPricePerMTok: 0.15,
     outputPricePerMTok: 0.6,
-    cachedInputPricePerMTok: 0.015,
-    batchDiscount: 0.5,
+    cachedInputPricePerMTok: null,
+    batchDiscount: null,
     stacksBatchWithCache: false,
-    sourceUrl: "https://docs.mistral.ai/models/pricing",
-    checkedDate: "2026-12-16",
+    sourceUrl: "https://docs.mistral.ai/models/mistral-small-4-0-26-03",
+    checkedDate: "2026-12-18",
   },
   {
     id: "ministral-3-8b",
@@ -152,11 +178,11 @@ export const models: ModelInfo[] = [
     tier: "small",
     inputPricePerMTok: 0.15,
     outputPricePerMTok: 0.15,
-    cachedInputPricePerMTok: 0.015,
-    batchDiscount: 0.5,
+    cachedInputPricePerMTok: null,
+    batchDiscount: null,
     stacksBatchWithCache: false,
-    sourceUrl: "https://docs.mistral.ai/models/pricing",
-    checkedDate: "2026-12-16",
+    sourceUrl: "https://docs.mistral.ai/models/ministral-3-8b-25-12",
+    checkedDate: "2026-12-18",
   },
   {
     id: "deepseek-v4-pro",
@@ -166,10 +192,10 @@ export const models: ModelInfo[] = [
     inputPricePerMTok: 1.32,
     outputPricePerMTok: 3.96,
     cachedInputPricePerMTok: 0.044,
-    batchDiscount: 0.5,
+    batchDiscount: null,
     stacksBatchWithCache: true,
     sourceUrl: "https://api-docs.deepseek.com/quick_start/pricing",
-    checkedDate: "2026-12-16",
+    checkedDate: "2026-12-18",
   },
   {
     id: "deepseek-v4-1-flash",
@@ -179,48 +205,35 @@ export const models: ModelInfo[] = [
     inputPricePerMTok: 0.3,
     outputPricePerMTok: 1.2,
     cachedInputPricePerMTok: 0.006,
-    batchDiscount: 0.5,
+    batchDiscount: null,
     stacksBatchWithCache: true,
     sourceUrl: "https://api-docs.deepseek.com/quick_start/pricing",
-    checkedDate: "2026-12-16",
-  },
-  {
-    id: "kimi-k2-instruct",
-    provider: "groq",
-    displayName: "Kimi K2 Instruct",
-    tier: "flagship",
-    inputPricePerMTok: 1,
-    outputPricePerMTok: 3,
-    cachedInputPricePerMTok: 0.5,
-    batchDiscount: 0.5,
-    stacksBatchWithCache: false,
-    sourceUrl: "https://groq.com/pricing",
-    checkedDate: "2026-12-16",
+    checkedDate: "2026-12-18",
   },
   {
     id: "gpt-oss-120b",
     provider: "groq",
     displayName: "GPT OSS 120B",
     tier: "mid",
-    inputPricePerMTok: 0.15,
-    outputPricePerMTok: 0.6,
-    cachedInputPricePerMTok: 0.075,
-    batchDiscount: 0.5,
+    inputPricePerMTok: 0.33,
+    outputPricePerMTok: 0.71,
+    cachedInputPricePerMTok: 0.17,
+    batchDiscount: null,
     stacksBatchWithCache: false,
-    sourceUrl: "https://groq.com/pricing",
-    checkedDate: "2026-12-16",
+    sourceUrl: "https://console.groq.com/docs/model/openai/gpt-oss-120b",
+    checkedDate: "2026-12-19",
   },
   {
     id: "gpt-oss-20b",
     provider: "groq",
     displayName: "GPT OSS 20B",
     tier: "small",
-    inputPricePerMTok: 0.075,
-    outputPricePerMTok: 0.3,
-    cachedInputPricePerMTok: 0.0375,
-    batchDiscount: 0.5,
+    inputPricePerMTok: 0.17,
+    outputPricePerMTok: 0.36,
+    cachedInputPricePerMTok: 0.09,
+    batchDiscount: null,
     stacksBatchWithCache: false,
-    sourceUrl: "https://groq.com/pricing",
-    checkedDate: "2026-12-16",
+    sourceUrl: "https://console.groq.com/docs/model/openai/gpt-oss-20b",
+    checkedDate: "2026-12-19",
   },
 ];

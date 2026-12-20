@@ -3,7 +3,7 @@ import { z } from "zod";
 export const spendBandSchema = z.enum(["<$1k", "$1k-$10k", "$10k-$50k", "$50k+"]);
 
 export const leadPayloadSchema = z.object({
-  email: z.string().trim().min(1).max(254).email(),
+  email: z.string().trim().min(1).max(254).email().transform((email) => email.toLowerCase()),
   company: z.string().trim().max(120).optional().default(""),
   role: z.string().trim().max(100).optional().default(""),
   spend_band: spendBandSchema.optional(),

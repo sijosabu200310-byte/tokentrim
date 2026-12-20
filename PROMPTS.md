@@ -67,17 +67,17 @@ The prompt is deliberately constrained to JSON, the catalog, and an explicit lin
 
 ## What I tried that did not work
 
-TODO: fill in from real testing
+[USER INPUT REQUIRED — the assignment expects one real example: an actual prompt version you tested against Gemini, the concrete failure observed (e.g., invalid JSON, invented model id, missing fields, or unsafe values), the change you made, and whether it resolved the issue. No such transcript is recorded in the repository, so none is documented here. Do not fabricate an example — if you cannot recall a genuine failure, state that explicitly and describe the closest real iteration instead.]
 
 ## Cost and abuse protection
 
-- `GEMINI_API_KEY`: required to enable AI intake; when missing, the route reports a friendly unavailable message and the manual form remains usable.
-- `INTAKE_MODEL`: defaults to `gemini-3.8-flash`.
-- `INTAKE_THINKING_BUDGET`: defaults to 0; set to a supported Gemini thinking budget, or leave it empty to omit `thinkingConfig`.
-- `DAILY_LLM_BUDGET_USD`: default `$2.00` per UTC day.
-- `INTAKE_MAX_INPUT_CHARS`: default 1500 characters; longer descriptions are rejected before the model call.
-- `INTAKE_RATE_LIMIT_PER_HOUR`: default 5 calls per hour per IP address derived from `x-forwarded-for`.
-- Maximum output: 800 tokens.
-- Timeout: 20 seconds.
-- Cost estimate: 1500 input tokens plus 800 output tokens at the intake model's catalog price before the call; actual usage metadata replaces that estimate for spend accounting when available.
-- When the daily budget is reached or the next estimated call would reach it, intake refuses with a clear message and the manual form remains fully usable.
+- `GEMINI_API_KEY`: required to enable AI intake; when missing, the route returns a friendly unavailable message and the manual form remains usable.
+- `INTAKE_MODEL`: defaults to `gemini-3.8-flash` (must be a supported Google catalog model).
+- `INTAKE_THINKING_BUDGET`: defaults to `0`; clamped to `0–800` and sent via `thinkingConfig: { thinkingBudget }`.
+- `DAILY_LLM_BUDGET_USD`: default `$2.00` per UTC day, hard-capped at `$5.00` in both application code and SQL RPC. Setting `0` pauses AI intake.
+- `INTAKE_MAX_INPUT_CHARS`: default `1500` characters (clamped at `1500`); request body is also streamed and capped at `8 KiB` (returns HTTP `413` if exceeded).
+- `INTAKE_RATE_LIMIT_PER_HOUR`: default `5` calls per hour per IP address derived from `x-forwarded-for` in production (`60` per hour under `next dev`; stored as a SHA-256 hash in Supabase).
+- Maximum output: `1600` tokens (`maxOutputTokens: 1600`).
+- Timeout: `20` seconds via `AbortController`.
+- Cost reservation & settlement: reserves `byteLength(prompt + text) * 8 + 128` input tokens plus `2400` output tokens before calling Gemini using atomic `reserve_daily_budget` (with `300s` stale-reservation recovery). Settles actual `usageMetadata` (including `thoughtsTokenCount`) even when output fails schema validation; settles `0` on unbilled provider HTTP errors without `usageMetadata`; settles the conservative estimate on timeout/ambiguous failures. Fails closed (`503`) if Supabase is unavailable.
+- When the daily budget is reached or the next reservation would exceed it, intake returns a clear message and the manual form remains fully usable.

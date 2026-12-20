@@ -28,7 +28,7 @@ When the user did not state a value, pick a sensible default for the task type a
 - agentic: 6000 avgInputTokens, 1500 avgOutputTokens
 Default quality to good_enough unless the user clearly states a quality requirement. Add "quality" to inferredFields when inferred.
 
-Other sensible defaults: repeatedPrefixShare 0, batchableShare 0, and requestsPerMonth 1000. Add each inferred field name to inferredFields. Do not invent a catalog modelId; use only the supplied ids. If a vague model name cannot be mapped safely, choose null? Do not return null: instead use the closest deterministic catalog id and mark modelId in inferredFields.
+Other sensible defaults: repeatedPrefixShare 0, batchableShare 0, and requestsPerMonth 1000. Add each inferred field name to inferredFields. Do not invent a catalog modelId; use only the supplied ids. Do not return null for a vague model name: instead use the closest deterministic catalog id and mark modelId in inferredFields.
 
 Output at most 8 lines. All numeric values must be finite and non-negative; shares must be between 0 and 1.`;
 

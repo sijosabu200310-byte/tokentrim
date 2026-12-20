@@ -6,12 +6,15 @@ import { workloadSchema } from "../../../lib/validation/workload";
 
 export const runtime = "nodejs";
 
-const usageStore = createUsageStore(new InMemoryUsageStore());
-
 export async function POST(request: Request) {
+  const usageStore = createUsageStore(new InMemoryUsageStore());
   const bodyResult = await readJsonBody(request, 64 * 1024);
   if (!bodyResult.ok) {
-    return Response.json({ error: "Send a valid workload." }, { status: 400 });
+    const tooLarge = bodyResult.reason === "too_large";
+    return Response.json(
+      { error: tooLarge ? "This workload payload is too large." : "Send a valid workload." },
+      { status: tooLarge ? 413 : 400 },
+    );
   }
 
   const parsed = workloadSchema.max(8).safeParse((bodyResult.value as { workload?: unknown } | null)?.workload);

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { models } from "../lib/data/models";
 import { formatCurrency } from "../lib/formatCurrency";
 import { getReportSaveMessage } from "../lib/reportSaveMessage";
+import { useCountUp } from "../lib/useCountUp";
 import type { LeverName, WorkloadCalculation } from "../lib/engine/calculate";
 import type { Workload } from "../lib/types";
 
@@ -25,6 +26,9 @@ export default function ReportView({ report, reportId, workload }: { report: Wor
   const [showCallForm, setShowCallForm] = useState(false);
   const [shareUrl, setShareUrl] = useState("");
   const maxLeverSaving = Math.max(...Object.values(report.perLeverTotals), 0);
+  const currentMonthly = useCountUp(report.currentMonthly);
+  const optimisedMonthly = useCountUp(report.optimisedMonthly);
+  const annualSavings = useCountUp(report.annualSavings);
 
   async function submitLead(event: React.FormEvent<HTMLFormElement>, kind: "report" | "price_alert" | "call") {
     event.preventDefault();
@@ -77,29 +81,29 @@ export default function ReportView({ report, reportId, workload }: { report: Wor
 
   return (
     <div className="space-y-12">
-      <section aria-labelledby="report-title">
+      <section className="animate-enter" aria-labelledby="report-title">
         <p className="font-mono text-xs font-bold uppercase tracking-widest text-emerald-900">Monthly estimate / USD</p>
         <h1 id="report-title" className="mt-3 text-3xl font-semibold leading-tight text-stone-950 sm:text-4xl">Your workload, trimmed to size.</h1>
-        <div className="mt-8 grid gap-px overflow-hidden rounded-lg border border-stone-300 bg-stone-300 sm:grid-cols-3">
-          <div className="bg-white p-5 sm:p-6">
-            <p className="text-sm font-medium text-stone-600">Current spend</p>
-            <p className="mt-3 font-mono text-3xl font-semibold tabular-nums text-stone-950">{formatCurrency(report.currentMonthly)}</p>
+        <div className="mt-8 grid gap-3 sm:grid-cols-3">
+          <div className="glass-surface animate-enter rounded-2xl p-5 sm:p-6" style={{ animationDelay: "60ms" }}>
+            <p className="text-sm font-medium text-stone-700">Current spend</p>
+            <output aria-label={formatCurrency(report.currentMonthly)} className="mt-3 block font-mono text-2xl font-semibold tabular-nums text-stone-950 sm:text-3xl">{formatCurrency(currentMonthly)}</output>
             <p className="mt-1 text-xs text-stone-500">per month</p>
           </div>
-          <div className="bg-white p-5 sm:p-6">
-            <p className="text-sm font-medium text-stone-600">Optimised spend</p>
-            <p className="mt-3 font-mono text-3xl font-semibold tabular-nums text-emerald-900">{formatCurrency(report.optimisedMonthly)}</p>
+          <div className="glass-surface animate-enter rounded-2xl p-5 sm:p-6" style={{ animationDelay: "120ms" }}>
+            <p className="text-sm font-medium text-stone-700">Optimised spend</p>
+            <output aria-label={formatCurrency(report.optimisedMonthly)} className="mt-3 block font-mono text-2xl font-semibold tabular-nums text-emerald-900 sm:text-3xl">{formatCurrency(optimisedMonthly)}</output>
             <p className="mt-1 text-xs text-stone-500">per month, estimated</p>
           </div>
-          <div className="bg-[#e6f4ce] p-5 sm:p-6">
+          <div className="glass-surface animate-enter rounded-2xl p-5 sm:p-6" style={{ animationDelay: "180ms" }}>
             <p className="text-sm font-semibold text-emerald-950">Annual savings</p>
-            <p className="mt-3 font-mono text-3xl font-semibold tabular-nums text-emerald-950">{formatCurrency(report.annualSavings)}</p>
+            <output aria-label={formatCurrency(report.annualSavings)} className="mt-3 block font-mono text-4xl font-bold tabular-nums text-emerald-800 sm:text-5xl">{formatCurrency(annualSavings)}</output>
             <p className="mt-1 text-xs text-emerald-950/75">at this monthly run rate</p>
           </div>
         </div>
       </section>
 
-      <section aria-labelledby="lines-title">
+      <section className="animate-enter" style={{ animationDelay: "120ms" }} aria-labelledby="lines-title">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-stone-300 pb-3">
           <div>
             <p className="font-mono text-xs font-bold uppercase tracking-widest text-stone-500">By workload</p>
@@ -112,7 +116,7 @@ export default function ReportView({ report, reportId, workload }: { report: Wor
             const savings = Math.max(0, line.currentCost - line.finalCost);
 
             return (
-              <article key={`${line.currentModelId}-${index}`} className="py-6 first:pt-2">
+              <article key={`${line.currentModelId}-${index}`} className="animate-enter py-6 first:pt-2" style={{ animationDelay: `${index * 60}ms` }}>
                 <div className="grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
                   <div>
                     <p className="font-mono text-xs font-bold uppercase tracking-widest text-stone-500">Workload {String(index + 1).padStart(2, "0")}</p>
@@ -167,7 +171,7 @@ export default function ReportView({ report, reportId, workload }: { report: Wor
         </div>
       </section>
 
-      <section aria-labelledby="levers-title">
+      <section className="animate-enter" style={{ animationDelay: "180ms" }} aria-labelledby="levers-title">
         <div className="mb-5 border-b border-stone-300 pb-3">
           <p className="font-mono text-xs font-bold uppercase tracking-widest text-stone-500">Savings breakdown</p>
           <h2 id="levers-title" className="mt-1 text-xl font-semibold text-stone-950">Contribution by lever</h2>
@@ -180,7 +184,7 @@ export default function ReportView({ report, reportId, workload }: { report: Wor
               <div key={lever} className="grid grid-cols-[minmax(7.5rem,0.8fr)_minmax(5rem,2fr)_auto] items-center gap-3 sm:grid-cols-[12rem_minmax(8rem,1fr)_8rem]">
                 <span className="text-xs font-medium text-stone-700 sm:text-sm">{leverLabels[lever]}</span>
                 <div className="h-3 overflow-hidden rounded-sm bg-stone-200">
-                  <div className="h-full rounded-sm bg-emerald-800" style={{ width: `${width}%` }} />
+                  <div className="lever-bar h-full rounded-sm bg-emerald-800" style={{ width: `${width}%`, animationDelay: "120ms" }} />
                 </div>
                 <span className="text-right font-mono text-xs tabular-nums text-stone-800 sm:text-sm">{formatCurrency(amount)}</span>
               </div>
@@ -194,14 +198,14 @@ export default function ReportView({ report, reportId, workload }: { report: Wor
         </table>
       </section>
 
-      <section className="border-t border-stone-300 pt-6" aria-labelledby="method-title">
+      <section className="animate-enter border-t border-stone-300 pt-6" style={{ animationDelay: "240ms" }} aria-labelledby="method-title">
         <p className="font-mono text-xs font-bold uppercase tracking-widest text-stone-500">Assumptions</p>
         <h2 id="method-title" className="mt-1 text-xl font-semibold text-stone-950">How we calculated this</h2>
         <p className="mt-3 max-w-3xl text-sm leading-6 text-stone-700">Savings are applied in this order: model selection, request routing, prompt caching, batch processing, then committed capacity. Each step uses the previous step&apos;s estimated cost and cannot increase it. Committed capacity assumes a flat 20% discount on list price; actual terms vary by provider and contract.</p>
       </section>
 
       {report.verdict === "high" && (
-        <section className="rounded-lg border border-emerald-950 bg-emerald-950 p-6 text-white sm:flex sm:items-center sm:justify-between sm:gap-8 sm:p-8" aria-labelledby="meterline-title">
+        <section className="animate-enter rounded-2xl border border-emerald-950 bg-emerald-950 p-6 text-white sm:flex sm:items-center sm:justify-between sm:gap-8 sm:p-8" style={{ animationDelay: "300ms" }} aria-labelledby="meterline-title">
           <div>
             <p className="font-mono text-xs font-bold uppercase tracking-widest text-[#c8ee8b]">Savings opportunity</p>
             <h2 id="meterline-title" className="mt-2 text-2xl font-semibold">Capture more of this with committed capacity</h2>
@@ -219,7 +223,7 @@ export default function ReportView({ report, reportId, workload }: { report: Wor
       )}
 
       {report.verdict === "efficient" && (
-        <section className="grid gap-6 border-y border-stone-300 py-6 md:grid-cols-2 md:gap-10" aria-labelledby="efficient-title">
+        <section className="animate-enter grid gap-6 rounded-2xl border border-stone-300 bg-white/80 p-6 md:grid-cols-2 md:gap-10" style={{ animationDelay: "300ms" }} aria-labelledby="efficient-title">
           <div>
             <p className="font-mono text-xs font-bold uppercase tracking-widest text-emerald-900">Already running lean</p>
             <h2 id="efficient-title" className="mt-2 text-2xl font-semibold text-stone-950">This setup is already efficient.</h2>
@@ -237,7 +241,7 @@ export default function ReportView({ report, reportId, workload }: { report: Wor
         </section>
       )}
 
-      <section className="grid gap-5 border-t border-stone-300 pt-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] sm:items-end" aria-labelledby="save-report-title">
+      <section className="animate-enter grid gap-5 border-t border-stone-300 pt-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] sm:items-end" style={{ animationDelay: "360ms" }} aria-labelledby="save-report-title">
         <div>
           <p className="font-mono text-xs font-bold uppercase tracking-widest text-stone-500">Keep a copy</p>
           <h2 id="save-report-title" className="mt-1 text-xl font-semibold text-stone-950">Save this report</h2>
@@ -252,11 +256,16 @@ export default function ReportView({ report, reportId, workload }: { report: Wor
             <option value="">Monthly spend (optional)</option><option value="&lt;$1k">&lt;$1k</option><option value="$1k-$10k">$1k-$10k</option><option value="$10k-$50k">$10k-$50k</option><option value="$50k+">$50k+</option>
           </select>
           {honeypot}
-          <button type="submit" disabled={submittingKind === "report"} className="min-h-11 rounded-md bg-stone-900 px-4 text-sm font-semibold text-white hover:bg-stone-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:opacity-50">{submittingKind === "report" ? "Saving..." : "Email report"}</button>
+          <button type="submit" disabled={submittingKind === "report"} aria-busy={submittingKind === "report"} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-stone-900 px-4 text-sm font-semibold text-white hover:bg-stone-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:opacity-50">
+            {submittingKind === "report" && <span className="button-spinner" aria-hidden="true" />}
+            {submittingKind === "report" ? "Saving..." : "Email report"}
+          </button>
         </form>
       </section>
 
-      {notice && <p role="status" className="text-sm text-stone-700" aria-live="polite">{notice}</p>}
+      <p role="status" className={notice ? "text-sm text-stone-700" : "sr-only"} aria-live="polite">
+        {submittingKind ? submittingKind === "report" ? "Sending report email..." : submittingKind === "price_alert" ? "Saving price alert..." : "Sending call request..." : notice}
+      </p>
       {shareUrl && <div className="flex flex-wrap items-center gap-3 border-t border-stone-300 pt-4">
         <label className="sr-only" htmlFor="share-report-url">Shareable report link</label>
         <input id="share-report-url" readOnly value={shareUrl} className="min-h-10 min-w-0 flex-1 rounded-md border border-stone-300 bg-white px-3 text-sm text-stone-700" />

@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { UsageStore } from "../usage/store";
+import { DEFAULT_RESERVATION_TTL_SECONDS, type UsageStore } from "../usage/store";
 import { workloadSchema } from "../validation/workload";
 import type { Workload } from "../types";
 
@@ -41,14 +41,23 @@ export class SupabaseUsageStore implements UsageStore {
     };
   }
 
-  async getDailySpend(dayKey: string): Promise<number> {
-    const { data, error } = await this.client.from("usage_daily").select("spend_usd").eq("day", dayKey).maybeSingle();
-    if (error) throw new Error("Shared usage tracking is unavailable.");
-    return Number(data?.spend_usd ?? 0);
+  async reserveDailyBudget(dayKey: string, reservationId: string, estimatedCostUsd: number, dailyLimitUsd: number): Promise<boolean> {
+    const { data, error } = await this.client.rpc("reserve_daily_budget", {
+      p_day: dayKey,
+      p_reservation_id: reservationId,
+      p_estimated_cost_usd: estimatedCostUsd,
+      p_daily_limit_usd: Math.min(dailyLimitUsd, 5),
+      p_stale_after_seconds: DEFAULT_RESERVATION_TTL_SECONDS,
+    });
+    if (error || typeof data !== "boolean") throw new Error("Shared usage tracking is unavailable.");
+    return data;
   }
 
-  async addDailySpend(dayKey: string, costUsd: number): Promise<void> {
-    const { error } = await this.client.rpc("add_daily_spend", { p_day: dayKey, p_cost_usd: costUsd });
+  async settleDailyBudget(reservationId: string, actualCostUsd: number): Promise<void> {
+    const { error } = await this.client.rpc("settle_daily_budget", {
+      p_reservation_id: reservationId,
+      p_actual_cost_usd: actualCostUsd,
+    });
     if (error) throw new Error("Shared usage tracking is unavailable.");
   }
 }

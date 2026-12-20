@@ -24,6 +24,13 @@ export interface ModelInfo {
   stacksBatchWithCache?: boolean;
   sourceUrl: string;
   checkedDate: string;
+  pricingStatus?: "manual_review";
+  pricingSchedule?: Array<{
+    effectiveAt: string;
+    inputPricePerMTok: number;
+    outputPricePerMTok: number;
+    cachedInputPricePerMTok: number | null;
+  }>;
 }
 
 export interface WorkloadLine {

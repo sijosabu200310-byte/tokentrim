@@ -97,15 +97,53 @@ describe("InMemoryUsageStore", () => {
     expect(store.checkRateLimit("203.0.113.1", 2, 60 * 60 * 1000).allowed).toBe(true);
   });
 
-  it("accumulates daily spend and exposes cap-hit behavior", () => {
+  it("reserves no more than the daily limit under concurrent requests", async () => {
     const store = new InMemoryUsageStore(() => 0);
-    const day = "2026-12-16";
-    store.addDailySpend(day, 1.25);
-    store.addDailySpend(day, 0.75);
+    const results = await Promise.all(Array.from({ length: 20 }, (_, index) =>
+      store.reserveDailyBudget("2026-12-16", `reservation-${index}`, 0.3, 5),
+    ));
 
-    const budget = 2;
-    const nextEstimate = 0.01;
-    expect(store.getDailySpend(day)).toBe(2);
-    expect(store.getDailySpend(day) + nextEstimate >= budget).toBe(true);
+    expect(results.filter(Boolean)).toHaveLength(16);
+  });
+
+  it("releases a reservation when settling actual usage and counts actual cost", () => {
+    const store = new InMemoryUsageStore(() => 0);
+    expect(store.reserveDailyBudget("2026-12-16", "request-1", 1, 2)).toBe(true);
+    store.settleDailyBudget("request-1", 0.4);
+    expect(store.reserveDailyBudget("2026-12-16", "request-2", 1.6, 2)).toBe(true);
+  });
+
+  it("rejects settlement of unknown reservations without mutating budget state", () => {
+    const store = new InMemoryUsageStore(() => 0);
+    expect(() => store.settleDailyBudget("missing", 0)).toThrow("not found");
+    expect(store.reserveDailyBudget("2026-12-16", "request-1", 2, 2)).toBe(true);
+  });
+
+  it("never accepts a configured budget above five dollars", () => {
+    const store = new InMemoryUsageStore(() => 0);
+    expect(() => store.reserveDailyBudget("2026-12-16", "request-1", 1, 5.01)).toThrow("Invalid");
+  });
+
+  it("reclaims stale reservations without releasing active ones", () => {
+    let now = 0;
+    const store = new InMemoryUsageStore(() => now, 300_000);
+
+    expect(store.reserveDailyBudget("2026-12-16", "crashed-request", 2, 2)).toBe(true);
+    // Still active at 299s — must not be released.
+    now = 299_000;
+    expect(store.reserveDailyBudget("2026-12-16", "blocked-request", 1, 2)).toBe(false);
+
+    // Expired at 300s — reclaimed safely.
+    now = 300_000;
+    expect(store.reserveDailyBudget("2026-12-16", "active-request", 1.5, 2)).toBe(true);
+
+    // Late settlement of the expired reservation records actual spend without releasing active-request's hold.
+    store.settleDailyBudget("crashed-request", 0.5);
+    expect(store.reserveDailyBudget("2026-12-16", "over-budget-request", 0.1, 2)).toBe(false);
+
+    // Duplicate settlement is idempotent.
+    store.settleDailyBudget("crashed-request", 0.5);
+    store.settleDailyBudget("active-request", 1.0);
+    expect(store.reserveDailyBudget("2026-12-16", "fits-remaining", 0.5, 2)).toBe(true);
   });
 });
